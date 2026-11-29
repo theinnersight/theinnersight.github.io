@@ -19,3 +19,7 @@ exclude:
   - vendor
   - Gemfile
   - Gemfile.lock
+
+header_pages:
+  - today.md
+  - draws.md
