@@ -94,5 +94,24 @@ article.post {
   font-size: 1rem;
 }
 
+/* ---- /today/ : newest entry, minus its repeated heading ---- */
+.today-page .post-content h2:first-of-type { display: none; }
+
+.today-more {
+  text-align: center;
+  margin-top: 2.2rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.today-more a { text-decoration: none; }
+
+.today-empty {
+  text-align: center;
+  color: #7a708c;
+  font-style: italic;
+  margin: 4rem 0;
+}
+
 a { color: #8a6d1c; }
 a:hover { color: #241f38; }
