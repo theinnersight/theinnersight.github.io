@@ -14,7 +14,13 @@ on:
     - cron: "10 8 * * *"      # catch-up +4h     (target ~13:30 UTC / 09:30 EDT)
   push:
     branches: ["master"]
-    paths: ["_posts/**", "_config.yml", ".github/workflows/daily-tarot.yml"]
+    paths:
+      - "_posts/**"
+      - "_config.yml"
+      - "_includes/**"
+      - "_layouts/**"
+      - "assets/**"
+      - "*.md"
   workflow_dispatch:
     inputs:
       date:   { description: "YYYY-MM-DD (local)", required: false }
