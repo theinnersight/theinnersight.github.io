@@ -1,0 +1,58 @@
+name: cleanup actions storage
+
+on:
+  schedule:
+    - cron: "17 3 * * 0" # weekly, Sunday 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      retention_days:
+        description: "Delete items older than this many days"
+        default: "7"
+      dry_run:
+        description: "List only, do not delete"
+        type: boolean
+        default: false
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: cleanup-actions
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      DAYS: ${{ inputs.retention_days || '7' }}
+      DRY_RUN: ${{ inputs.dry_run || 'false' }}
+    steps:
+      - name: Delete old artifacts, caches and completed runs
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d "$DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)
+          echo "Cutoff: $cutoff (dry_run=$DRY_RUN)"
+
+          del() { # $1 = label, $2 = API path
+            if [ "$DRY_RUN" = "true" ]; then echo "[dry] $1 $2"; return; fi
+            gh api -X DELETE "$2" >/dev/null && echo "deleted $1 $2" || echo "::warning::failed $1 $2"
+          }
+
+          # Artifacts
+          gh api --paginate "repos/$REPO/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select(.created_at < \"$cutoff\") | .id" |
+          while read -r id; do del artifact "repos/$REPO/actions/artifacts/$id"; done
+
+          # Caches (by last access)
+          gh api --paginate "repos/$REPO/actions/caches?per_page=100" \
+            --jq ".actions_caches[] | select(.last_accessed_at < \"$cutoff\") | .id" |
+          while read -r id; do del cache "repos/$REPO/actions/caches/$id"; done
+
+          # Completed runs (also frees logs); never touches in-progress runs
+          gh api --paginate "repos/$REPO/actions/runs?per_page=100&status=completed&created=<$cutoff" \
+            --jq '.workflow_runs[].id' |
+          while read -r id; do del run "repos/$REPO/actions/runs/$id"; done
